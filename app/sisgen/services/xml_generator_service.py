@@ -1673,7 +1673,13 @@ class SISGENXmlGenerator:
         """
         medio = self._medio_pago_codigo(r)
 
-        fp_use = r.get("dmp_fpago") or r.get("pat_fpago") or fp_pat
+        # PHP xml_kardex.php: <FormaPago> = fpago_uif.codigo de patrimonial.fpago.
+        # detallemediopago.fpago no entra en el XML (allí va alias fechaope y no se emite).
+        fp_use = r.get("pat_fpago")
+        if fp_use in (None, ""):
+            fp_use = fp_pat
+        if fp_use in (None, ""):
+            fp_use = r.get("dmp_fpago")
         forma = self._forma_pago_codigo_fpago(fp_use)
         if not forma:
             self.logger.warning(
@@ -1795,11 +1801,14 @@ class SISGENXmlGenerator:
         )
 
         if cod_a != "0919":
+            # PHP validarUIFSUNAT: 0912 (aclaratoria) y el resto de actosNOUIFSUNAT
+            # no exigen rol UIF en el contratante. 0919 además usa XML reducido.
+            exige_uif = doc_requires_uif_sunat_xml(doc)
             for p in doc.get("participants") or []:
                 ic = p.get("idcontratante")
                 if p.get("idcondicion") is None or str(p.get("idcondicion")).strip() == "":
                     errs.append(f"participante sin condición (idcontratante={ic})")
-                if p.get("uif") is None or str(p.get("uif")).strip() == "":
+                if exige_uif and (p.get("uif") is None or str(p.get("uif")).strip() == ""):
                     errs.append(f"participante sin UIF (idcontratante={ic})")
 
             pat_row = self._resolve_patrimonial_for_doc(doc)

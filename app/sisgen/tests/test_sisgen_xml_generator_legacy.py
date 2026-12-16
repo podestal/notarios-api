@@ -23,6 +23,30 @@ class SisgenXmlGeneratorLegacyTest(SimpleTestCase):
         self.assertIn("</MediosPagos>", xml)
         self.assertNotIn("<MediosPago>", xml)
 
+    def test_aclaratoria_0912_no_exige_uif_en_participante(self):
+        doc = {
+            "cod_ancert": "0912",
+            "folioini": "1",
+            "foliofin": "1",
+            "participants": [
+                {"idcontratante": "0000001598", "idcondicion": "506", "uif": ""}
+            ],
+        }
+        errs = self.generator._collect_assembly_errors(doc)
+        self.assertFalse(any("sin UIF" in err for err in errs))
+
+    def test_acto_con_uif_sigue_exigiendo_rol(self):
+        doc = {
+            "cod_ancert": "0215",
+            "folioini": "1",
+            "foliofin": "1",
+            "participants": [
+                {"idcontratante": "1", "idcondicion": "10", "uif": ""}
+            ],
+        }
+        errs = self.generator._collect_assembly_errors(doc)
+        self.assertTrue(any("sin UIF" in err for err in errs))
+
     def test_medios_pagos_omitted_for_acto_excluido(self):
         doc = {"cod_ancert": "0604"}
         xml = self.generator._medios_pagos_xml_for_doc(
@@ -132,3 +156,20 @@ class SisgenXmlGeneratorLegacyTest(SimpleTestCase):
         )
         self.assertIn("<MomentoPago>3</MomentoPago>", xml)
         self.assertNotIn("<DescripcionMomentoPago>", xml)
+
+    def test_forma_pago_sale_del_patrimonial_no_del_detalle(self):
+        """PHP: anticipo de legítima envía D del patrimonial, aunque el medio diga contado."""
+        row = {
+            "codmepag": 16,
+            "mp_cod_sisgen": "090",
+            "dmp_fpago": "1",
+            "pat_fpago": "4",
+            "dmp_idmon": 1,
+            "importemp": "175257.40",
+            "pat_exhibiomp": "NO",
+        }
+        xml = self.generator._medio_pago_xml_block(
+            row, fp_pat="4", idopp_pat="", des_idopp_pat=None, exhib_pat="NO"
+        )
+        self.assertIn("<FormaPago>D</FormaPago>", xml)
+        self.assertNotIn("<FormaPago>C</FormaPago>", xml)

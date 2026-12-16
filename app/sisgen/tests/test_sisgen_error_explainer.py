@@ -197,3 +197,27 @@ class SisgenErrorExplainerTests(SimpleTestCase):
             )
         self.assertEqual(out[0]["titulo"], "Forma de pago no admitida para el acto")
         self.assertEqual(out[0]["campos"][0]["campo"], "Forma de pago")
+
+    def test_ro12_no_pide_cambiar_la_forma_si_php_ya_la_admite(self):
+        ctx = FakeContext(
+            patrimoniales=[
+                {
+                    "itemmp": "000561",
+                    "desacto": "ANTICIPO DE LEGITIMA",
+                    "actouif": "005",
+                    "fpago": "4",
+                    "fpago_codigo": "D",
+                    "fpago_desc": "DONACIONES O ANTICIPOS",
+                }
+            ]
+        )
+        ctx._cache["fpago-rule:005"] = [
+            {"dataValue": "D", "detailValue": "D:DONACIONES O ANTICIPOS"}
+        ]
+        out = explain_document_errors(
+            ["RO12: FORMA DE PAGO NO ADMITIDO PARA LA OPERACIÓN"],
+            kardex="K216-2026",
+            ctx=ctx,
+        )
+        self.assertIn("ya es la que PHP admite", out[0]["que_hacer"])
+        self.assertIn("DONACIONES O ANTICIPOS", out[0]["que_hacer"])

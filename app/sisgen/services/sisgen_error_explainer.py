@@ -181,8 +181,8 @@ class KardexContext:
         return self._rows(
             "patrimonial",
             """
-            SELECT p.itemmp, p.idtipoacto, t.desacto, t.cod_ancert, p.importetrans, p.fpago,
-                   f.descripcion AS fpago_desc, p.idoppago, p.des_idoppago
+            SELECT p.itemmp, p.idtipoacto, t.desacto, t.actouif, t.cod_ancert, p.importetrans, p.fpago,
+                   f.codigo AS fpago_codigo, f.descripcion AS fpago_desc, p.idoppago, p.des_idoppago
             FROM patrimonial p
             LEFT JOIN tiposdeacto t ON t.idtipoacto = p.idtipoacto
             LEFT JOIN fpago_uif f ON f.id_fpago = p.fpago
@@ -367,11 +367,58 @@ def _patrimonial_campos(
     ] or [_campo(SEC_PATRIMONIAL, campo)]
 
 
+def _forma_pago_admitida_php(ctx: KardexContext, actouif: str) -> Dict[str, str]:
+    """Regla PHP ROClass: ro_validation_by_act_sisgen fkDataField 46 por código UIF."""
+    code = str(actouif or "").strip()
+    if not code:
+        return {}
+    rows = ctx._rows(
+        f"fpago-rule:{code}",
+        """
+        SELECT dataValue, detailValue
+        FROM ro_validation_by_act_sisgen
+        WHERE codeAct = %s AND fkDataField = 46
+        LIMIT 1
+        """,
+        [code],
+    )
+    if not rows:
+        return {}
+    return {
+        "pattern": str(rows[0].get("dataValue") or "").strip(),
+        "detail": str(rows[0].get("detailValue") or "").strip(),
+    }
+
+
+def _codigo_forma_admitido(codigo: str, pattern: str) -> bool:
+    if not codigo or not pattern:
+        return False
+    try:
+        return re.search(pattern, codigo) is not None
+    except re.error:
+        return False
+
+
 def _rule_ro12(body: str, ctx: KardexContext) -> Explained:
+    pats = ctx.patrimoniales()
+    rule = _forma_pago_admitida_php(ctx, str((pats[0].get("actouif") if pats else "") or ""))
+    pattern = rule.get("pattern") or ""
+    detail = rule.get("detail") or ""
+    codigos = [str(p.get("fpago_codigo") or "").strip() for p in pats]
+    ya_admitida = bool(pattern) and codigos and all(_codigo_forma_admitido(c, pattern) for c in codigos)
+    if ya_admitida:
+        que = (
+            f"La forma de pago del acto ya es la que PHP admite para este acto ({detail or codigos[0]}). "
+            "Vuelva a enviar el kardex."
+        )
+    elif detail:
+        que = f"Este acto solo admite: {detail}. Cambie la forma de pago del acto a esa opción."
+    else:
+        que = "Cambie la forma de pago del acto por una admitida y revise que los medios de pago sean coherentes."
     return {
         "titulo": "Forma de pago no admitida para el acto",
         "mensaje_usuario": "SISGEN no acepta la forma de pago registrada para este tipo de acto.",
-        "que_hacer": "Cambie la forma de pago del acto por una admitida (por ejemplo, al contado o a plazos) y revise que los medios de pago sean coherentes.",
+        "que_hacer": que,
         "campos": _patrimonial_campos(
             ctx, "Forma de pago", lambda p: p.get("fpago_desc") or p.get("fpago"), _accion_forma_pago
         ),
