@@ -4,7 +4,9 @@ from typing import Any, Dict, List
 
 from django.db import connection
 
+from .pdt_file_service import ACT_SUNAT_CODES
 from .pdt_protocolar_mixin import (
+    PDT_ACTOSUNAT_SQL,
     PdtProtocolarMixin,
     contractor_helpers,
     fetch_bulk_protocolar_context,
@@ -28,7 +30,7 @@ class PdtGarantiasService(PdtProtocolarMixin):
             )
             with connection.cursor() as cursor:
                 cursor.execute(
-                    """
+                    f"""
                     SELECT
                         k.kardex,
                         k.idkardex,
@@ -50,9 +52,10 @@ class PdtGarantiasService(PdtProtocolarMixin):
                     WHERE k.idtipkar = 4
                       AND STR_TO_DATE(k.fechaconclusion, '%%d/%%m/%%Y')
                           BETWEEN %s AND %s
+                      {PDT_ACTOSUNAT_SQL}
                     ORDER BY k.kardex ASC
                     """,
-                    [start_date, end_date],
+                    [start_date, end_date, *ACT_SUNAT_CODES],
                 )
                 rows = cursor.fetchall()
                 self.total_kardex = len(rows)

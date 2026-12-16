@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from django.db import connection
 
 from .pdt_corrections_service import PdtCorrectionService
+from .pdt_file_service import ACT_SUNAT_CODES
 from .pdt_error_item import (
     CATEGORY_ACTOS,
     CATEGORY_BIENES,
@@ -36,6 +37,13 @@ ACTOS_SIN_BIEN = ("10",)
 # Missing-renta autocorrect (cat 3 / type 3) only for compra/venta-like acts in PHP
 ACTOS_RENTA_CORRECTABLE = ("04", "03")
 MEDIO_PAGO_CON_DOCUMENTO = ("001", "002", "003", "005", "006", "007", "012", "099")
+# Same gate as PDTClass::initialData / load_pdt_act_rows. Empty actosunat
+# (aclaratorias) never enter the PDT file, so they must not be validated either.
+PDT_ACTOSUNAT_SQL = (
+    "AND TRIM(IFNULL(t.actosunat, '')) IN ("
+    + ",".join(["%s"] * len(ACT_SUNAT_CODES))
+    + ")"
+)
 
 
 def parse_pdt_date_range(initial_date: str, final_date: str) -> Tuple[Any, Any]:
@@ -160,6 +168,9 @@ class PdtProtocolarMixin:
         extra_bie_label: Optional[str] = None,
     ) -> None:
         acto_sunat = str(acto_sunat or "").strip()
+        # Aclaratorias and any acto without a PDT SUNAT code are out of scope.
+        if acto_sunat not in ACT_SUNAT_CODES:
+            return
         idtipoacto_s = str(idtipoacto or "").strip()
         item_mp_s = str(item_mp or "").strip()
         acto_name = acto or "No especificado"
@@ -634,7 +645,7 @@ def list_protocolar_compliance_errors_for_kardex(kardex: str) -> List[Dict[str, 
     validator = _SingleKardexProtocolarValidator()
     with connection.cursor() as cursor:
         cursor.execute(
-            """
+            f"""
             SELECT
                 k.kardex,
                 k.idkardex,
@@ -654,9 +665,10 @@ def list_protocolar_compliance_errors_for_kardex(kardex: str) -> List[Dict[str, 
             INNER JOIN patrimonial p ON k.kardex = p.kardex
             LEFT JOIN tiposdeacto t ON t.idtipoacto = p.idtipoacto
             WHERE k.kardex = %s
+              {PDT_ACTOSUNAT_SQL}
             ORDER BY p.idtipoacto ASC
             """,
-            [key],
+            [key, *ACT_SUNAT_CODES],
         )
         rows = cursor.fetchall()
         if not rows:
