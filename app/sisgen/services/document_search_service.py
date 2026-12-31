@@ -529,12 +529,15 @@ class DocumentSearchService:
                 self._validate_uif_data(doc, uif_records=uif_map.get(kardex, []))
             else:
                 self._validate_uif_data(doc)
-            if detalle_map is not None:
-                self._validate_detalle_mediopago_moneda(
-                    kardex, detalle_rows=detalle_map.get(kardex, [])
-                )
-            else:
-                self._validate_detalle_mediopago_moneda(kardex)
+            # PHP ValidarMoneda corre dentro del bloque MediosPagos,
+            # solo cuando validarUIFSUNAT == 1 (0912 aclaratoria queda fuera).
+            if not self._sisgen_skip_uif_money_checks(doc):
+                if detalle_map is not None:
+                    self._validate_detalle_mediopago_moneda(
+                        kardex, detalle_rows=detalle_map.get(kardex, [])
+                    )
+                else:
+                    self._validate_detalle_mediopago_moneda(kardex)
             
             self.logger.debug(f"After validation for kardex {kardex}:")
             self.logger.debug(f"Errors: {self.kardex_errors.get(kardex, [])}")

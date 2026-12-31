@@ -44,6 +44,18 @@ class SisgenActoXmlRulesTest(SimpleTestCase):
         self.assertTrue(doc_requires_medios_pago_xml(doc))
         self.assertTrue(doc_requires_cuantia_operacion_xml(doc))
 
+    def test_aclaratoria_0912_excluida_aunque_flags_catalogo(self):
+        doc = {
+            "cod_ancert": "0912",
+            "actouif": "",
+            "mediospago": "1",
+            "cuantia": "1",
+        }
+        self.assertIn("0912", ACTOS_NO_UIF_SUNAT)
+        self.assertFalse(doc_requires_uif_sunat_xml(doc))
+        self.assertFalse(doc_requires_medios_pago_xml(doc))
+        self.assertFalse(doc_requires_cuantia_operacion_xml(doc))
+
     def test_sin_cod_ancert_no_uif(self):
         doc = {"actouif": "", "mediospago": "S", "cuantia": "N"}
         self.assertFalse(doc_requires_uif_sunat_xml(doc))

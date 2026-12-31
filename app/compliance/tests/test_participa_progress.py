@@ -46,6 +46,10 @@ class ParticipaProgressTests(SimpleTestCase):
         tipos = [SimpleNamespace(cod_ancert="0604", codigo_ancert="0604")]
         self.assertFalse(sisgen_money_required(tipos))
 
+    def test_aclaratoria_0912_does_not_require_sisgen_money(self):
+        tipos = [SimpleNamespace(cod_ancert="0912", codigo_ancert="0912")]
+        self.assertFalse(sisgen_money_required(tipos))
+
     def test_escritura_ancert_requires_sisgen_money(self):
         tipos = [SimpleNamespace(cod_ancert="0215", codigo_ancert="0215")]
         self.assertTrue(sisgen_money_required(tipos))

@@ -228,7 +228,14 @@ class PatrimonialProgressService:
             _clean(tipo.idtipoacto): tipo
             for tipo in models.Tiposdeacto.objects.filter(idtipoacto__in=codes)
         } if codes else {}
-        medios_required = any(_yes(getattr(tipo, "mediospago", "")) for tipo in tipos.values())
+        # PHP xml_kardex.php: MediosPagos solo si validarUIFSUNAT(cod_ancert)==1.
+        # ACLARATORIA (0912) en escritura / no contencioso / vehicular / libros
+        # tiene tiposdeacto.mediospago=1, pero el acto está en actosNOUIFSUNAT.
+        from compliance.services.participa_progress import sisgen_money_required
+
+        medios_required = sisgen_money_required(list(tipos.values())) and any(
+            _yes(getattr(tipo, "mediospago", "")) for tipo in tipos.values()
+        )
         skip_validation = bool(tipos) and all(
             _yes(getattr(tipo, "novalidapatri", "")) for tipo in tipos.values()
         )

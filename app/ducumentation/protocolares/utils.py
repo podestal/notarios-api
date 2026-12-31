@@ -348,6 +348,8 @@ class DocumentFormatter:
             "ADQUIRIENTE",
             "OTORGADO",
             "ACREEDOR",
+            "BENEFICIARIO",  # División y partición
+            "BENEFICIARIA",
         }
 
         max_len = max(len(condiciones), len(tipos_persona), len(partes), len(uifs))
@@ -426,6 +428,7 @@ class DocumentFormatter:
             "OTORGADO",
             "MUTUATARIO",
             "BENEFICIARIA",
+            "BENEFICIARIO",  # División y partición (actocondicion 398)
             "ASOCIADO",
             "ADQUIRENTE / BENEFICIARIO (COMPRADOR)",
             "CAUSANTE",  # No Contenciosos

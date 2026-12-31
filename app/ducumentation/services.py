@@ -431,7 +431,8 @@ class VehicleTransferDocumentService:
         ACQUIRER_ROLES = {
             "COMPRADOR", "DONATARIO", "APODERADO", "ANTICIPADO", "ADJUDICATARIO", "USUFRUCTUARIO",
             "TESTIGO A RUEGO", "ADQUIRIENTE", "ACREEDOR", "OTORGADO", "MUTUATARIO", "BENEFICIARIA",
-            "ASOCIADO", "ADQUIRENTE / BENEFICIARIO (COMPRADOR)", "REPRESENTANTE"
+            "ASOCIADO", "ADQUIRENTE / BENEFICIARIO (COMPRADOR)", "REPRESENTANTE",
+            "BENEFICIARIO",
         }
         REPRESENTATIVE_ROLES = {"APODERADO", "REPRESENTANTE"}
 
@@ -1150,7 +1151,7 @@ class NonContentiousDocumentService:
                 # Classify as transferor or acquirer
                 if condicion_str in ['VENDEDOR', 'DONANTE', 'PODERDANTE', 'OTORGANTE', 'REPRESENTANTE', 'ANTICIPANTE', 'ADJUDICANTE', 'USUFRUCTUANTE', 'TRANSFERENTE', 'DEUDOR', 'SOLICITANTE/BENEFICIARIO']:
                     transferors.append(person_data)
-                elif condicion_str in ['COMPRADOR', 'APODERADO', 'ANTICIPADO', 'ADJUDICATARIO', 'DONATARIO', 'USUFRUCTUARIO', 'TESTIGO A RUEGO', 'ADQUIRIENTE', 'ACREEDOR', 'CAUSANTE']:
+                elif condicion_str in ['COMPRADOR', 'APODERADO', 'ANTICIPADO', 'ADJUDICATARIO', 'DONATARIO', 'USUFRUCTUARIO', 'TESTIGO A RUEGO', 'ADQUIRIENTE', 'ACREEDOR', 'CAUSANTE', 'BENEFICIARIO', 'BENEFICIARIA']:
                     acquirers.append(person_data)
         
         # Build contractors data
@@ -1577,7 +1578,7 @@ class NonContentiousDocumentService:
                 # Classify as transferor or acquirer
                 if condicion_str in ['VENDEDOR', 'DONANTE', 'PODERDANTE', 'OTORGANTE', 'REPRESENTANTE', 'ANTICIPANTE', 'ADJUDICANTE', 'USUFRUCTUANTE', 'TRANSFERENTE', 'DEUDOR', 'SOLICITANTE/BENEFICIARIO']:
                     transferors.append(person_data)
-                elif condicion_str in ['COMPRADOR', 'APODERADO', 'ANTICIPADO', 'ADJUDICATARIO', 'DONATARIO', 'USUFRUCTUARIO', 'TESTIGO A RUEGO', 'ADQUIRIENTE', 'ACREEDOR', 'CAUSANTE']:
+                elif condicion_str in ['COMPRADOR', 'APODERADO', 'ANTICIPADO', 'ADJUDICATARIO', 'DONATARIO', 'USUFRUCTUARIO', 'TESTIGO A RUEGO', 'ADQUIRIENTE', 'ACREEDOR', 'CAUSANTE', 'BENEFICIARIO', 'BENEFICIARIA']:
                     acquirers.append(person_data)
         
         # Build contractors data
@@ -3327,7 +3328,7 @@ class EscrituraPublicaDocumentService:
                 sexo_transferentes.append(sexo)
                 
             # ADQUIRIENTES (COMPRADOR, APODERADO, etc.)
-            elif condicion in ['COMPRADOR', 'APODERADO', 'ANTICIPADO', 'ADJUDICATARIO', 'DONATARIO', 'USUFRUCTUARIO', 'TESTIGO A RUEGO', 'ADQUIRIENTE', 'ACREEDOR', 'OTORGADO', 'MUTUATARIO', 'BENEFICIARIA', 'ASOCIADO', 'ADQUIRENTE / BENEFICIARIO (COMPRADOR)']:
+            elif condicion in ['COMPRADOR', 'APODERADO', 'ANTICIPADO', 'ADJUDICATARIO', 'DONATARIO', 'USUFRUCTUARIO', 'TESTIGO A RUEGO', 'ADQUIRIENTE', 'ACREEDOR', 'OTORGADO', 'MUTUATARIO', 'BENEFICIARIA', 'BENEFICIARIO', 'ASOCIADO', 'ADQUIRENTE / BENEFICIARIO (COMPRADOR)']:
                 adquirientes.append(contractor_data)
                 sexo_adquirientes.append(sexo)
         
